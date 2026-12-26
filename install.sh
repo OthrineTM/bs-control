@@ -20,6 +20,8 @@ fi
 
 python3 -c 'import PySide6' 2>/dev/null || { echo "PySide6 missing: sudo pacman -S pyside6"; exit 1; }
 
+FIRST_INSTALL=1
+[[ -d "$DEST" ]] && FIRST_INSTALL=
 rm -rf "$DEST"
 mkdir -p "$DEST" "$HOME/.local/bin" "$HOME/.local/share/applications" \
          "$HOME/.local/share/icons/hicolor/scalable/apps" "$HOME/.config/autostart"
@@ -33,11 +35,13 @@ fi
 ln -sf "$DEST/bs-control" "$HOME/.local/bin/bs-control"
 cp "$SRC/icons/bs-control.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/"
 cp "$SRC/bs-control.desktop" "$HOME/.local/share/applications/"
-sed 's|^Exec=.*|Exec=bs-control gui --tray|' "$SRC/bs-control.desktop" \
-    > "$HOME/.config/autostart/bs-control.desktop"
+if [[ -n "$FIRST_INSTALL" ]]; then  # an update keeps the "Start in the tray at login" choice
+    sed 's|^Exec=.*|Exec=bs-control gui --tray|' "$SRC/bs-control.desktop" \
+        > "$HOME/.config/autostart/bs-control.desktop"
+fi
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
-echo "Installed to $DEST (tray icon starts at login)."
+echo "Installed to $DEST${FIRST_INSTALL:+ (tray icon starts at login)}."
 if [[ ! -f $RULE ]]; then
     echo "Device access missing. Run once:"
     echo "  sudo install -m644 '$SRC/70-flydigi-cooler.rules' /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw"
