@@ -671,7 +671,8 @@ class Window(QWidget):
         self.put("light/on", st.rgb_on)
         self.auto_start.setChecked(st.auto_start)
         self.smart_stop.set_value(st.smart_stop)
-        self.info_lbl.setText(f"{info.model.upper()}   ·   FIRMWARE {info.firmware}   ·   {info.uid.upper()}")
+        # the UID is a permanent hardware ID, so it stays out of the window (and screenshots); `bs-control status` prints it
+        self.info_lbl.setText(f"{info.model.upper()}   ·   FIRMWARE {info.firmware}")
         self.loading = False
         self.refresh_curve()
         self.update_live(st)
