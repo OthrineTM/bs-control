@@ -505,6 +505,8 @@ class Window(QWidget):
             self.enter_smart()
         elif self.status.smart:
             self.send(lambda d: d.smart_mode(False))
+        if self.dev is None:  # lost again while switching modes
+            return False
         self.load_device_ui()
         return True
 
@@ -574,6 +576,8 @@ class Window(QWidget):
             self.curve = smart.Curve(self.curve_points(), cap=self.max_rpm())
         self.run_smart(st)
         self.run_rgb_smart()
+        if self.dev is None:  # a command failed and dropped the cooler
+            return
         self.update_live(st)
 
     def hottest(self):
