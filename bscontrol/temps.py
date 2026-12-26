@@ -2,11 +2,14 @@
 
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
 CPU_DRIVERS = ("k10temp", "zenpower", "coretemp")
 CPU_LABELS = ("Tctl", "Tdie", "Package id 0")
+NVIDIA_POLL = 3  # seconds
+NVIDIA_IDLE_POLL = 15  # while idle, so the queries don't keep the card from suspending
 
 
 def _read(p):
@@ -26,7 +29,9 @@ def _labels(hwmon):
 
 class Sensors:
     def __init__(self):
-        self._nv_cache = (0.0, None)
+        self._nv_temp = None
+        self._nv_next = 0.0
+        self._nv_thread = None
 
     def cpu(self):
         best = None
@@ -68,10 +73,15 @@ class Sensors:
         return max(vals) if vals else None
 
     def _nvidia(self):
-        t, v = self._nv_cache
-        if time.monotonic() - t < 3:
-            return v
+        """Last known temperature; the query runs in a thread because nvidia-smi can take seconds."""
+        if time.monotonic() >= self._nv_next and not (self._nv_thread and self._nv_thread.is_alive()):
+            self._nv_thread = threading.Thread(target=self._poll_nvidia, daemon=True)
+            self._nv_thread.start()
+        return self._nv_temp
+
+    def _poll_nvidia(self):
         v = None
+        wait = NVIDIA_POLL
         awake = False
         for d in Path("/sys/bus/pci/devices").glob("*"):
             try:
@@ -82,13 +92,17 @@ class Sensors:
                 continue
         if awake and shutil.which("nvidia-smi"):
             try:
-                out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"],
+                out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu",
+                                      "--format=csv,noheader,nounits"],
                                      capture_output=True, text=True, timeout=2).stdout
-                v = max(float(x) for x in out.split())
+                rows = [line.split(", ") for line in out.splitlines()]
+                v = max(float(temp) for temp, _ in rows)
+                if all(load == "0" for _, load in rows):
+                    wait = NVIDIA_IDLE_POLL
             except (OSError, ValueError, subprocess.SubprocessError):
                 v = None
-        self._nv_cache = (time.monotonic(), v)
-        return v
+        self._nv_temp = v
+        self._nv_next = time.monotonic() + wait
 
     def read(self):
         return self.cpu(), self.gpu()
