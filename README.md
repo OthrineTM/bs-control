@@ -26,6 +26,7 @@ Tested on CachyOS with KDE Plasma 6 (Wayland).
   (color follows temperature), up to six colors, brightness and speed; gear indicator lights
 - Power-on auto start and smart stop
 - Tray icon with quick gear switching; starts in the tray at login
+- Optionally opens the window when the PC detects the cooler (System → App)
 
 Smart speed runs on the PC, like on Windows: the cooler only holds the speed it was last given.
 Keep the app running in the tray for it. Quitting the app hands the fan back to the cooler's

@@ -30,6 +30,7 @@ PALETTE = ["#3e95ff", "#00e5ff", "#2fd27a", "#c6ff00", "#ffd400", "#ff8a00", "#f
            "#8a2be2", "#ffffff"]
 TICK_MS = 1000
 RESUME_GAP = 10  # seconds between ticks that mean the laptop slept
+REOPEN_GAP = 30  # seconds without the cooler before its return opens the window again
 RGB_SMART_LEVELS = ((60, 1), (85, 2), (90, 3))  # below 60 °C -> 1 ... from 90 °C -> 4
 
 
@@ -205,6 +206,7 @@ class Window(QWidget):
         self.last_speed = None
         self.rgb_smart_level = None
         self.retry_at = 0.0
+        self.last_seen = None
         self.color_slot = 0
 
         self.build_ui()
@@ -434,6 +436,11 @@ class Window(QWidget):
         self.autostart.setChecked(AUTOSTART.exists())
         self.autostart.toggled.connect(self.on_autostart)
         lay.addWidget(self.autostart)
+        self.open_on_connect = Toggle("Open when the cooler connects",
+                                      "Shows this window when the PC detects the cooler")
+        self.open_on_connect.setChecked(self.setting("app/open_on_connect", False))
+        self.open_on_connect.toggled.connect(lambda v: self.put("app/open_on_connect", v))
+        lay.addWidget(self.open_on_connect)
         self.mono = Toggle("Monochrome tray icon", "Single color that follows the Plasma color scheme")
         self.mono.setChecked(self.setting("tray/mono", False))
         self.mono.toggled.connect(self.on_mono)
@@ -510,7 +517,11 @@ class Window(QWidget):
             self.send(lambda d: d.smart_mode(False))
         if self.dev is None:  # lost again while switching modes
             return False
+        # a short Bluetooth dropout doesn't count as a new connection; monotonic() skips time asleep
+        new = self.last_seen is None or time.monotonic() - self.last_seen > REOPEN_GAP
         self.load_device_ui()
+        if new and not self.isVisible() and self.setting("app/open_on_connect", False):
+            self.show_window()
         return True
 
     def drop_device(self):
@@ -640,6 +651,7 @@ class Window(QWidget):
                                 f"Top speed with this power supply: {self.max_rpm()} rpm.")
 
     def update_live(self, st):
+        self.last_seen = time.monotonic()
         self.pages.setEnabled(True)
         state = "RUNNING" if st.running else "STOPPED"
         self.conn.setText(f"<span style='color:{GREEN.name() if st.running else MUTED.name()}'>●</span> "
