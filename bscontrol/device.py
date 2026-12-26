@@ -62,6 +62,11 @@ def max_speed(product_id, vbus):
     return 2700 if vbus == 1 else 3000
 
 
+def max_gear_speed(product_id):
+    """Highest speed that can be stored for a gear, whatever the power supply."""
+    return 4000 if product_id in PRO_MODELS else 3000
+
+
 class CoolerError(Exception):
     pass
 
@@ -273,12 +278,24 @@ class Cooler:
 
     # --- fan ------------------------------------------------------------
 
+    def check_speed(self, rpm):
+        self._check_rpm(rpm, self.max_speed())
+
+    def check_gear_speed(self, rpm):
+        self._check_rpm(rpm, max_gear_speed(self.product_id))
+
+    @staticmethod
+    def _check_rpm(rpm, top):
+        if not MIN_SPEED <= rpm <= top:
+            raise CoolerError(f"Speed must be between {MIN_SPEED} and {top} rpm")
+
     def set_gear(self, gear):
         """Switch to one of the four fixed gears (leaves smart speed)."""
         self.command(CMD_GEAR, bytes([gear]))
 
     def set_gear_speed(self, gear, rpm):
         """Store a new speed for a gear and switch to it."""
+        self.check_gear_speed(rpm)
         self.command(CMD_GEAR_SPEED, bytes([gear - 1, rpm & 0xFF, rpm >> 8]))
 
     def smart_mode(self, on):
@@ -286,6 +303,7 @@ class Cooler:
         self.command(CMD_SMART_ON if on else CMD_SMART_OFF)
 
     def set_speed(self, rpm):
+        self.check_speed(rpm)
         self.command(CMD_SET_SPEED, bytes([rpm & 0xFF, rpm >> 8]))
 
     def set_accel(self, level):

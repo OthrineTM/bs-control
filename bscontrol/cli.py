@@ -86,16 +86,21 @@ def main(argv):
             elif args.cmd == "rpm":
                 print(d.status().rpm)
             elif args.cmd == "gear":
+                if args.rpm is not None:
+                    d.check_gear_speed(args.rpm)  # before leaving smart mode
                 if d.status().smart:
                     d.smart_mode(False)
-                if args.rpm:
+                if args.rpm is not None:
                     d.set_gear_speed(args.gear, args.rpm)
                 else:
                     d.set_gear(args.gear)
             elif args.cmd == "speed":
-                if not d.status().smart:
+                smart = d.status().smart
+                rpm = max(device.MIN_SPEED, args.rpm)
+                d.check_speed(rpm)  # before entering smart mode
+                if not smart:
                     d.smart_mode(True)
-                d.set_speed(max(device.MIN_SPEED, args.rpm))
+                d.set_speed(rpm)
             elif args.cmd == "accel":
                 d.set_accel(args.level - 1)
             elif args.cmd == "light":

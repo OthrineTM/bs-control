@@ -687,8 +687,7 @@ class Window(QWidget):
         self.gear_card.setVisible(not smart_on)
         self.smart_card.setVisible(smart_on)
         if not smart_on and self.info:
-            self.gear_speed.slider.setMaximum(4000 if (self.dev and self.dev.product_id in device.PRO_MODELS)
-                                              else 3000)
+            self.gear_speed.slider.setMaximum(device.max_gear_speed(self.dev.product_id if self.dev else 0))
             self.gear_speed.setValue(self.info.gear_speeds[value - 1])
             self.gear_card.title = f"{device.GEARS[value]} gear speed"
             self.gear_card.update()
