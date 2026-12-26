@@ -8,7 +8,7 @@ DEST="$HOME/.local/share/bs-control"
 RULE=/etc/udev/rules.d/70-flydigi-cooler.rules
 
 if [[ "${1:-}" == "--uninstall" ]]; then
-    pkill -f "$DEST/bs-control" 2>/dev/null || true
+    python3 -B "$SRC/bs-control" quit 2>/dev/null || true
     rm -rf "$DEST"
     rm -f "$HOME/.local/bin/bs-control" \
           "$HOME/.local/share/applications/bs-control.desktop" \

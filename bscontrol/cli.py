@@ -55,6 +55,7 @@ def main(argv):
     p = argparse.ArgumentParser(prog="bs-control", description="Flydigi BS2/BS3 laptop cooler control for Linux")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("gui", help="open the control panel (default)").add_argument("--tray", action="store_true")
+    sub.add_parser("quit", help="close the running tray app")
     sub.add_parser("status", help="show cooler state")
     sub.add_parser("rpm", help="print the fan speed only")
     s = sub.add_parser("gear", help="switch gear, optionally storing a new speed for it")
@@ -78,6 +79,10 @@ def main(argv):
     if args.cmd in (None, "gui"):
         from .gui import main as gui_main
         return gui_main(sys.argv[:1] + (["--tray"] if getattr(args, "tray", False) else []))
+
+    if args.cmd == "quit":
+        from .gui import signal_running_instance
+        return 0 if signal_running_instance(b"quit") else 1
 
     try:
         with Cooler() as d:

@@ -71,6 +71,7 @@ bs-control light smart | off | on
 bs-control gear-light off
 bs-control auto-start on
 bs-control smart-stop delayed
+bs-control quit                  # close the tray app
 ```
 
 ## Protocol
