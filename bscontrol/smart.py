@@ -47,14 +47,13 @@ class Curve:
     def __init__(self, points, cap=None):
         pts = sorted((float(t), int(s)) for t, s in points)
         self.points = [(t, min(s, cap) if cap else s) for t, s in pts]
-        self._last = None
+        self._step = None
 
     def speed(self, temp):
-        rising = self._last is None or temp > self._last
-        self._last = temp
-        if not rising:
-            temp -= HYSTERESIS
-        for t, s in reversed(self.points):
-            if temp >= t:
-                return s
-        return self.points[0][1]
+        """Step up as soon as a point is reached; step down only HYSTERESIS below the current point."""
+        reached = max((i for i, (t, _) in enumerate(self.points) if temp >= t), default=0)
+        if self._step is None or reached > self._step:
+            self._step = reached
+        while self._step > reached and temp < self.points[self._step][0] - HYSTERESIS:
+            self._step -= 1
+        return self.points[self._step][1]
