@@ -29,6 +29,7 @@ AUTOSTART = Path.home() / ".config/autostart/bs-control.desktop"
 PALETTE = ["#3e95ff", "#00e5ff", "#2fd27a", "#c6ff00", "#ffd400", "#ff8a00", "#ff2d55", "#ff00c8",
            "#8a2be2", "#ffffff"]
 TICK_MS = 1000
+RESUME_GAP = 10  # seconds between ticks that mean the laptop slept
 RGB_SMART_LEVELS = ((60, 1), (85, 2), (90, 3))  # below 60 °C -> 1 ... from 90 °C -> 4
 
 
@@ -199,6 +200,8 @@ class Window(QWidget):
         self.curve = None
         self.smart_sent_at = 0.0
         self.mode_changed_at = 0.0
+        self.tick_at = time.clock_gettime(time.CLOCK_BOOTTIME)
+        self.resumed_at = None
         self.last_speed = None
         self.rgb_smart_level = None
         self.retry_at = 0.0
@@ -556,6 +559,10 @@ class Window(QWidget):
     # --- periodic -------------------------------------------------------
 
     def tick(self):
+        now = time.clock_gettime(time.CLOCK_BOOTTIME)  # unlike monotonic(), counts time asleep
+        if now - self.tick_at > RESUME_GAP:
+            self.resumed_at = time.monotonic()
+        self.tick_at = now
         self.cpu, self.gpu = self.sensors.read()
         if self.dev is None:
             if time.monotonic() < self.retry_at or not self.connect_device():
@@ -593,6 +600,10 @@ class Window(QWidget):
             return
         if not st.smart:
             if time.monotonic() - self.smart_sent_at < 3:
+                return
+            if self.resumed_at is not None and time.monotonic() - self.resumed_at < RESUME_GAP:
+                self.resumed_at = None
+                self.enter_smart()  # the cooler may drop smart mode while the laptop sleeps
                 return
             # someone pressed the gear button on the cooler: follow it like Space Station does
             self.put("fan/mode", "gear")
