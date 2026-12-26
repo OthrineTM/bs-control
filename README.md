@@ -29,7 +29,8 @@ Tested on CachyOS with KDE Plasma 6 (Wayland).
 
 Smart speed runs on the PC, like on Windows: the cooler only holds the speed it was last given.
 Keep the app running in the tray for it. Quitting the app hands the fan back to the cooler's
-current gear.
+current gear. A crash or `kill -9` can't do that: the fan then holds its last speed until you start
+the app again, press the gear button on the cooler or run `bs-control gear 2`.
 
 GPU temperature comes from the laptop's EC sensor when the platform driver exposes one (for
 example `uniwill-laptop`), from `amdgpu`, or from `nvidia-smi` only while the NVIDIA card is

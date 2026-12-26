@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 import sys
 import time
 from pathlib import Path
@@ -903,6 +904,8 @@ def main(argv=None):
     app.setStyleSheet(stylesheet())
     win = Window()
     listen_for_instances(win)
+    for sig in (signal.SIGTERM, signal.SIGINT):  # quit normally, so on_quit() hands the fan back
+        signal.signal(sig, lambda *_: app.quit())
     if "--tray" not in argv:
         win.show()
     return app.exec()
