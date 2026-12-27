@@ -25,6 +25,8 @@ from .theme import (
 APP_NAME = "BS Control"
 APP_ID = "bs-control"
 ICON_PATH = Path(__file__).resolve().parent.parent / "icons/bs-control.svg"
+# full path: ~/.local/bin is often not in PATH yet when the session starts autostart entries
+LAUNCHER = Path.home() / ".local/bin/bs-control"
 AUTOSTART = Path.home() / ".config/autostart/bs-control.desktop"
 PALETTE = ["#3e95ff", "#00e5ff", "#2fd27a", "#c6ff00", "#ffd400", "#ff8a00", "#ff2d55", "#ff00c8",
            "#8a2be2", "#ffffff"]
@@ -868,7 +870,7 @@ class Window(QWidget):
         if on:
             AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
             AUTOSTART.write_text("[Desktop Entry]\nType=Application\nName=BS Control\n"
-                                 "Exec=bs-control gui --tray\nIcon=bs-control\nX-GNOME-Autostart-enabled=true\n")
+                                 f"Exec=\"{LAUNCHER}\" gui --tray\nIcon=bs-control\nX-GNOME-Autostart-enabled=true\n")
         else:
             AUTOSTART.unlink(missing_ok=True)
 

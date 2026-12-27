@@ -35,10 +35,12 @@ if [[ -d "$SRC/assets" ]]; then
 fi
 ln -sf "$DEST/bs-control" "$HOME/.local/bin/bs-control"
 cp "$SRC/icons/bs-control.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/"
-cp "$SRC/bs-control.desktop" "$HOME/.local/share/applications/"
-if [[ -n "$FIRST_INSTALL" ]]; then  # an update keeps the "Start in the tray at login" choice
-    sed 's|^Exec=.*|Exec=bs-control gui --tray|' "$SRC/bs-control.desktop" \
-        > "$HOME/.config/autostart/bs-control.desktop"
+# full path: ~/.local/bin is often not in PATH yet when the session starts autostart entries
+BIN="$HOME/.local/bin/bs-control"
+AUTOSTART="$HOME/.config/autostart/bs-control.desktop"
+sed "s|^Exec=.*|Exec=\"$BIN\"|" "$SRC/bs-control.desktop" > "$HOME/.local/share/applications/bs-control.desktop"
+if [[ -n "$FIRST_INSTALL" || -e "$AUTOSTART" ]]; then  # an update keeps the "Start in the tray at login" choice
+    sed "s|^Exec=.*|Exec=\"$BIN\" gui --tray|" "$SRC/bs-control.desktop" > "$AUTOSTART"
 fi
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
